@@ -1,0 +1,11 @@
+qiskit==2.6.3
+mqt.qmap==3.11.0
+mqt.core==3.11.0
+z3-solver==5.5.0.0
+numpy==2.5.5
+scipy==1.18.1
+networkx==3.7
+pandas==3.1.2
+pytest==9.2.0
+pytest-xdist==3.9.0
+tabulate==0.10.0
