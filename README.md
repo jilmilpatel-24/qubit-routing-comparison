@@ -47,6 +47,7 @@ It overwrites `results/all_runs.csv` and `results/summary.md`.
 - `routing/optimal.py` - exact solver
 - `routing/result.py` - checks that a routed circuit is correct, and counts gates and depth
 - `routing/chips.py`, `routing/circuits.py` - chips and test circuits
+- `extra/` - tests for why the methods differ
 
 ## Results so far
 
@@ -61,17 +62,36 @@ Average added two-qubit gates over 124 circuit/chip cases, 10 seeds. Each method
 
 The gain is small. It is biggest on 2-layer QAOA on the 16+ qubit chips, and on 16-qubit QFT the discounted version is actually worse. Full tables are in `results/summary.md`.
 
+## Why the results look like this
+
+`extra/why_tests.py` changes one thing at a time, on new QAOA and random circuits (the QFT is always the same). Change in added gates compared with SABRE (paper):
+
+| Change | Own start | Same start for all |
+|---|---|---|
+| 100 gates ahead, no discount | +0.9% | +1.4% |
+| 20 gates ahead, with discount | -1.1% | -2.0% |
+| 100 gates ahead, with discount | -1.5% | -2.7% |
+| No lookahead | +38.7% | +28.7% |
+| 20 trials instead of 5 | -7.4% | |
+
+So the number of trials matters more than the discount. `extra/qmap_settings.py` tries a slower fading lookahead for QMAP, which helps it a bit.
+
+```bash
+python -m extra.why_tests results/why_tests.csv    # about 2 min
+python -m extra.qmap_settings
+```
+
 ## Notes
 
 - Every routed circuit is checked before it is counted. On chips up to 9 qubits the output state is compared too.
-- The SABRE versions all get 5 trials. LightSABRE normally runs with more and does better then. QMAP has no trials, it runs once.
-- The discounted version changes two things (window and discount), so I can't say yet which one helps.
+- The SABRE versions all get 5 trials. LightSABRE normally runs with more and does better then. In Qiskit 2.6.3 it only looks one layer ahead by default, and with 3+ layers it is about the same as my SABRE. QMAP has no trials, it runs once.
+- The gain comes from the discount, not the longer window. Looking 100 gates ahead without the discount did not help (see below).
 - QMAP sometimes reports a wrong starting layout, so I work it out from where the measurements end up.
 - Don't compare run times. My SABRE is Python, the other two are compiled.
 
 ## Still to do
 
-- try different windows and discounts separately
+- try more windows and discount values (only tested 20/100 gates and 0.9 so far)
 - bigger circuits (30 to 100+ qubits)
 - standard benchmark circuits, not only QFT / QAOA / random
 - more trials for all SABRE versions
